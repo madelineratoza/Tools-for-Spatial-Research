@@ -1,0 +1,257 @@
+---
+title: "From Raw Data to Spatial Insight: Research Workflows in GIS"
+author: Madeline Ratoza, PT, DPT, PhD
+format: 
+  html:
+    theme: minty
+    toc: true
+---
+
+## Why Spatial Research Requires Multiple Tools
+
+Spatial health research is rarely performed using a single software program.\
+Instead, researchers combine:
+
+-   GIS software (e.g., ArcGIS Pro)
+-   statistical programming (e.g., R or Python)
+-   data cleaning workflows
+-   documentation and reproducibility practices
+
+This lesson introduces how these tools work together in real workforce and access-to-care studies.
+
+::: {.callout-tip icon="false"}
+## Learning Goal
+
+Develop conceptual familiarity with how spatial datasets are prepared, analyzed, and interpreted in health services research.
+:::
+
+## A Spatial Research Workflow
+
+:::::::::::::: {style="display:flex; flex-direction:column; align-items:center; gap:12px; margin: 1.75rem 0;"}
+::: {style="padding:16px 28px; background:#eaf4f1; border-radius:12px; width:360px; max-width:90%; text-align:center; font-weight:500;"}
+```         
+Licensure & Community Data
+```
+:::
+
+::: {style="font-size:22px; color:#7a8f88;"}
+↓
+:::
+
+::: {style="padding:16px 28px; background:#dbece7; border-radius:12px; width:360px; max-width:90%; text-align:center; font-weight:500;"}
+```         
+Cleaning & Recoding
+```
+:::
+
+::: {style="font-size:22px; color:#7a8f88;"}
+↓
+:::
+
+::: {style="padding:16px 28px; background:#d7e6ef; border-radius:12px; width:360px; max-width:90%; text-align:center; font-weight:500;"}
+```         
+GIS Accessibility Modeling
+```
+:::
+
+::: {style="font-size:22px; color:#7a8f88;"}
+↓
+:::
+
+::: {style="padding:16px 28px; background:#e8e3f2; border-radius:12px; width:360px; max-width:90%; text-align:center; font-weight:500;"}
+```         
+Spatial Cluster Analysis
+```
+:::
+
+::: {style="font-size:22px; color:#7a8f88;"}
+↓
+:::
+
+::: {style="padding:16px 28px; background:#f2e7dd; border-radius:12px; width:360px; max-width:90%; text-align:center; font-weight:500;"}
+```         
+Statistical Analysis
+```
+:::
+
+::: {style="font-size:22px; color:#7a8f88;"}
+↓
+:::
+
+::: {style="padding:16px 28px; background:#efe4e8; border-radius:12px; width:360px; max-width:90%; text-align:center; font-weight:500;"}
+```         
+Policy Insight
+```
+:::
+::::::::::::::
+
+------------------------------------------------------------------------
+
+## Step 1 — Preparing Workforce Data
+
+Before mapping can occur, spatial researchers must prepare complex datasets.
+
+Licensure data, clinic location files, and demographic datasets often include:
+
+-   inconsistent geographic coding
+-   missing values
+-   duplicate entries
+-   providers living and working in different locations
+
+Example logic used in workforce studies includes identifying providers who work in one state but reside in another, creating analytic subsets for spatial modeling.
+
+``` r
+OT_Real <- OT_Real %>% mutate(W_TX = if_else(BusinessState == "TX" & State != "TX", 1, 0))
+```
+
+This type of variable creation supports later spatial analysis decisions.
+
+::: {.callout-tip icon="false"}
+## Reflection
+
+-   Why might a workforce study need both residential and workplace locations?
+-   How could misclassification affect geographic conclusions?
+:::
+
+------------------------------------------------------------------------
+
+## Step 2 — Modeling Geographic Accessibility
+
+Many spatial health studies aim to understand how easily populations can reach services.
+
+A common approach is travel-time modeling using network analysis. Example workflow components include:
+
+-   representing communities using census tract centroids
+-   calculating driving time to the nearest outpatient clinic
+-   joining travel-time outputs back to demographic data
+
+Accessibility indices can also be calculated using supply-and-demand methods such as the Two-Step Floating Catchment Area (2SFCA) approach.
+
+::: {.callout-tip icon="false"}
+## Tip
+
+Spatial accessibility measures combine:
+
+-   provider availability
+-   population need
+-   transportation infrastructure
+:::
+
+------------------------------------------------------------------------
+
+## Step 3 — When GIS Requires Python
+
+Although GIS software includes graphical tools, many workflows rely on scripting.
+
+For example, spatial analysts may use Python within ArcGIS to handle data edge cases.
+
+``` python
+def reclass(val):
+    if val == 0:
+        return 1
+    else:
+        return val
+```
+
+This type of function can prevent divide-by-zero errors when calculating provider-to-population ratios.
+
+### Why scripting matters
+
+-   automates repetitive tasks
+-   improves reproducibility
+-   enables large-scale spatial processing
+-   reduces manual error
+
+------------------------------------------------------------------------
+
+## Step 4 — Linking Spatial Outputs to Statistical Analysis
+
+After spatial accessibility or clustering analyses are completed in GIS, the resulting datasets are often analyzed statistically using R.
+
+Researchers may examine whether community characteristics are associated with patterns of geographic access to care.
+
+For example, spatial cluster results can be converted into a binary outcome and modeled using logistic regression.
+
+``` R
+r library(readxl) library(dplyr)
+#import spatial analysis results 
+spatial_data <- read_excel("spatial_access_results.xlsx")
+
+#recode cluster variable
+spatial_data <- spatial_data %>% mutate(access_cluster = case_when( cluster_score > 0 ~ 1, # higher access area cluster_score < 0 ~ 0 # lower access area ))
+                                                #logistic regression model   
+model <- glm(access_cluster ~ percent_disability + percent_no_vehicle + percent_below_poverty, data = spatial_data, family = binomial)
+
+summary(model)                                  
+```
+
+This type of modeling helps researchers move from mapping geographic patterns to understanding the social and structural factors associated with access.
+
+------------------------------------------------------------------------
+
+## Step 5 — Identifying Spatial Clusters
+
+Spatial statistics can help researchers identify areas where access to care is consistently higher or lower than expected.
+
+One common example is hot spot analysis, which detects whether geographic clusters are unlikely to be due to chance alone.
+
+In health services research, these clusters may point to:
+
+-   workforce shortages
+-   transportation barriers
+-   concentrated need
+-   possible regions for policy intervention
+
+Rather than treating each tract or county as isolated, spatial cluster analysis helps researchers examine how neighboring places are connected.
+
+::: callout-tip
+**Why this matters:**\
+A map may suggest a pattern, but spatial statistics help determine whether that pattern is meaningful.
+:::
+
+### Reflection
+
+-   How might identifying a low-access cluster influence workforce planning?
+-   Why is it useful to look at neighboring areas rather than only individual locations?
+
+------------------------------------------------------------------------
+
+## Step 6 — Reproducibility in Spatial Research
+
+Spatial research involves many moving parts: data cleaning, geographic processing, statistical modeling, and interpretation.
+
+Because of this, transparent documentation is essential.
+
+Researchers often document:
+
+-   data sources
+-   inclusion and exclusion decisions
+-   GIS tool settings
+-   code used for data preparation and analysis
+-   software versions and package dependencies
+
+Reproducible workflows make it easier for others to:
+
+-   understand how findings were generated
+-   evaluate methodological choices
+-   repeat the analysis in another setting
+-   build on prior research
+
+::: {.callout-tip icon="false"}
+Spatial research is not only about producing maps.\
+It is also about producing transparent and trustworthy evidence.
+:::
+
+### Reflection
+
+-   Why might reproducibility be especially important in studies intended to inform policy?
+-   What details would you want documented before trusting a spatial analysis?
+
+------------------------------------------------------------------------
+
+## Lesson Summary
+
+Spatial health research involves more than creating maps.\
+It requires thoughtful preparation of complex datasets, careful modeling of geographic accessibility, and statistical analysis to interpret patterns across communities. By combining GIS tools with programming workflows in R or Python, researchers can move from raw workforce data to meaningful insights about access to care.
+
+Understanding how these analytic steps connect helps clinicians, students, and researchers critically evaluate spatial evidence and consider how geographic patterns may influence health outcomes, workforce planning, and policy decisions.
